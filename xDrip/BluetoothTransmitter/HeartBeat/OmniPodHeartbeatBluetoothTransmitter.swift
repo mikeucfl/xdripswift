@@ -19,11 +19,11 @@ class OmniPodHeartBeatTransmitter: BluetoothTransmitter {
     /// service to be discovered
     private let CBUUID_Service_OmniPod: String = "1A7E4024-E3ED-4464-8B7E-751E03D0DC5F"
     
-    /// advertisement
-    private let CBUUID_Advertisement_OmniPod: String? = "00004024-0000-1000-8000-00805f9b34fb"
-    
     /// receive characteristic
     private let CBUUID_ReceiveCharacteristic_OmniPod: String = "1A7E2442-E3ED-4464-8B7E-751E03D0DC5F"
+
+    /// Omnipod 5 uses a different data characteristic than DASH.
+    private let CBUUID_ReceiveCharacteristic_OmniPod5: String = "1A7E2443-E3ED-4464-8B7E-751E03D0DC5F"
     
     /// write characteristic - we will not write, but the parent class needs a write characteristic, use the same as the one used for Libre
     private let CBUUID_WriteCharacteristic_OmniPod: String = "F001"
@@ -52,8 +52,16 @@ class OmniPodHeartBeatTransmitter: BluetoothTransmitter {
         // initially last heartbeat was never (ie 1 1 1970)
         self.timeStampOfLastHeartBeat = Date(timeIntervalSince1970: 0)
         
-        super.init(addressAndName: newAddressAndName, CBUUID_Advertisement: CBUUID_Advertisement_OmniPod, servicesCBUUIDs: [CBUUID(string: CBUUID_Service_OmniPod)], CBUUID_ReceiveCharacteristic: CBUUID_ReceiveCharacteristic_OmniPod, CBUUID_WriteCharacteristic: CBUUID_WriteCharacteristic_OmniPod, bluetoothTransmitterDelegate: bluetoothTransmitterDelegate)
+        // Paired Omnipod 5 pods advertise a service UUID containing the controller ID,
+        // so initial discovery must scan without a UUID filter. iOS permits that scan
+        // only in the foreground; after connecting, the saved peripheral ID is reused.
+        super.init(addressAndName: newAddressAndName, CBUUID_Advertisement: nil, servicesCBUUIDs: [CBUUID(string: CBUUID_Service_OmniPod)], CBUUID_ReceiveCharacteristic: CBUUID_ReceiveCharacteristic_OmniPod, CBUUID_WriteCharacteristic: CBUUID_WriteCharacteristic_OmniPod, bluetoothTransmitterDelegate: bluetoothTransmitterDelegate)
         
+    }
+
+    override func isReceiveCharacteristic(_ characteristic: CBCharacteristic) -> Bool {
+        characteristic.uuid == CBUUID(string: CBUUID_ReceiveCharacteristic_OmniPod) ||
+        characteristic.uuid == CBUUID(string: CBUUID_ReceiveCharacteristic_OmniPod5)
     }
     
     // MARK: CBCentralManager overriden functions

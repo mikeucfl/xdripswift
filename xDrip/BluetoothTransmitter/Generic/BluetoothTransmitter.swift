@@ -328,6 +328,10 @@ class BluetoothTransmitter: NSObject, CBCentralManagerDelegate, CBPeripheralDele
         nil
     }
 
+    func isReceiveCharacteristic(_ characteristic: CBCharacteristic) -> Bool {
+        characteristic.uuid == CBUUID(string: CBUUID_ReceiveCharacteristic)
+    }
+
     /// Override for transmitters whose notification window cannot tolerate another centralQueue turn.
     func shouldSetNotifyValueInline() -> Bool {
         false
@@ -956,7 +960,7 @@ class BluetoothTransmitter: NSObject, CBCentralManagerDelegate, CBPeripheralDele
                     trace("in didDiscoverCharacteristicsFor, found writeCharacteristic", log: log, category: ConstantsLog.categoryBlueToothTransmitter, type: .debug)
                     writeCharacteristic = characteristic
                 } //don't use else because some devices have only one characteristic uuid for both transmit and receive
-                if characteristic.uuid == CBUUID(string: CBUUID_ReceiveCharacteristic) {
+                if isReceiveCharacteristic(characteristic) {
                     trace("in didDiscoverCharacteristicsFor, found receiveCharacteristic", log: log, category: ConstantsLog.categoryBlueToothTransmitter, type: .debug)
                     receiveCharacteristic = characteristic
                     setNotifyValue(true, for: characteristic)
